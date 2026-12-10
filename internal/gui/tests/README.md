@@ -3483,3 +3483,17 @@ assets to see it fail, and `ARTIFACT_DIR` keeps screenshots.
 ```sh
 node --test internal/gui/tests/routing-card-rows.test.cjs
 ```
+
+`widget.test.cjs` draws the usage widget's page (widget.html) at its 320px:
+every account's windows as the tray panel's Minimal cards, in the order they
+were dragged to, with an account turned off and one left out of the panel's
+Allowances tab left out, Hide accounts keeping an account's own name out, a
+failed read said as it came, today's requests, tokens and cost, and the
+window asked to be as tall as what the page holds. The refresh button asks
+the vendors, the × asks for the window to be hidden, a read that fails keeps
+what was read, and the page reads once a minute while its window is up and
+not while it is down. Chromium and WebKit, five languages; the API is faked.
+
+```sh
+node --test internal/gui/tests/widget.test.cjs
+```

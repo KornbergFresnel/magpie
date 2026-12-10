@@ -13,8 +13,8 @@
 //   own (a list with it and more drops them all before 15.4), no nesting, no dvh
 //   units, and container queries, subgrid and a color-mix() custom property
 //   only with an @supports fallback in the same file;
-// - in WebKit with those built-ins taken away, the panel and the window
-//   draw every page with no error.
+// - in WebKit with those built-ins taken away, the panel, the window and
+//   the usage widget draw every page with no error.
 // Syntax is parsed with the Babel parser Playwright bundles, so no other
 // module is needed.
 const assert = require("node:assert/strict");
@@ -25,8 +25,8 @@ const { webkit } = require("playwright");
 const { babelParse } = require("playwright/lib/transform/babelBundle");
 
 const assets = path.resolve(__dirname, "../assets");
-// the page's scripts, the built-in plugins' under plugins/ among them, as
-// index.html names them
+// the pages' scripts, the built-in plugins' under plugins/ among them, as
+// index.html and widget.html name them
 const scripts = async () => (await fs.readdir(assets, { recursive: true })).map((f) => f.split(path.sep).join("/")).filter((f) => f.endsWith(".js")).sort();
 const styles = async () => (await fs.readdir(assets)).filter((f) => f.endsWith(".css")).sort();
 const read = (f) => fs.readFile(path.join(assets, f), "utf8");
@@ -133,14 +133,19 @@ test("no built-in newer than Safari 15.0 unless compat.js fills it in", async ()
 });
 
 test("compat.js is the first of the page's own scripts", async () => {
-  const html = await read("index.html");
+  // every page the app serves: the window's and the panel's (index.html)
+  // and the usage widget's (widget.html)
+  const pages = ["index.html", "widget.html"];
+  const srcsOf = (html) => [...html.matchAll(/<script\s+src="([^"]+)"/g)].map((m) => m[1]);
   // boot.js, theme.js and omarchy.js run in the head, before the first
   // paint: theme.js is ES5 with nothing newer than Safari 10.1's
   // URLSearchParams, and omarchy.js does nothing off Omarchy, whose
   // WebKitGTK is a current one
-  const all = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map((m) => m[1]);
-  const srcs = all.filter((s) => s !== "boot.js" && s !== "theme.js" && s !== "omarchy.js");
-  assert.equal(srcs[0], "compat.js", "loaded first: " + srcs.join(", "));
+  const all = [...new Set((await Promise.all(pages.map((p) => read(p)))).flatMap(srcsOf))];
+  for (const p of pages) {
+    const srcs = srcsOf(await read(p)).filter((s) => s !== "boot.js" && s !== "theme.js" && s !== "omarchy.js");
+    assert.equal(srcs[0], "compat.js", p + " loads first: " + srcs.join(", "));
+  }
   // webfonts.js is imported by app.js in a browser tab only, cfgblocked.js
   // when magpie can't write its folder, signsheets.js when a sign-in asks a
   // value first, ruleedit.js on a masking rule's Edit, ratewindows.js when
@@ -213,7 +218,7 @@ test("compat.js is the first of the page's own scripts", async () => {
       for (const node of babelParse(code, f, false).program.body) record(node.source?.value);
     }
   }
-  for (const f of await scripts()) if (!lazy.has(f) && !["webfonts.js", "cfgblocked.js", "signsheets.js", "ruleedit.js", "ratewindows.js", "traywindows.js", "autoresetown.js", "registry.js", "navlamp.js", "whatsnew.js", "claudemode.js", "ctxtext.js", "resetask.js", "quotaall.js", "quotatable.js", "quitask.js", "checkinnow.js", "proxies.js", "autobackup.js", "scrollends.js", "profilerename.js", "settingshints.js", "keyspend.js", "syncfiles.js", "agentcompact.js", "agentwindow.js", "balfound.js", "passerrors.js", "tlscerts.js", "keybalance.js", "modellimits.js", "notices.js", "videogen.js", "provlinks.js", "setfeats.js", "pageshare.js", "panelfirst.js", "panelarrange.js", "modelfind.js", "agentsmanager.js", "agentsuffix.js", "phonetabs.js", "pluginmd.js", "bark.js", "acctexport.js", "plugincounts.js", "navicons.js", "autoswitchtip.js", "codexprojects.js", "pipecheck.js", "relaycheck.js", "addfloat.js", "plugingrid.js", "plugininstalled.js", "rotfig.js", "ompadvisor.js", "kimisub.js", "agentspeed.js", "claudemagpie.js", "keyrates.js", "maximages.js", "qianwenplan.js", "qianfanplan.js", "agymove.js", "updatetrust.js", "currencyprefs.js", "appearance.js", "mirroredit.js", "navorder.js", "instancename.js", "tzshim.js", "passkeys.js"].includes(f)) assert(all.includes(f), f + " is not loaded by index.html, and no script imports it");
+  for (const f of await scripts()) if (!lazy.has(f) && !["webfonts.js", "cfgblocked.js", "signsheets.js", "ruleedit.js", "ratewindows.js", "traywindows.js", "autoresetown.js", "registry.js", "navlamp.js", "whatsnew.js", "claudemode.js", "ctxtext.js", "resetask.js", "quotaall.js", "quotatable.js", "quitask.js", "checkinnow.js", "proxies.js", "autobackup.js", "scrollends.js", "profilerename.js", "settingshints.js", "keyspend.js", "syncfiles.js", "agentcompact.js", "agentwindow.js", "balfound.js", "passerrors.js", "tlscerts.js", "keybalance.js", "modellimits.js", "notices.js", "videogen.js", "provlinks.js", "setfeats.js", "pageshare.js", "panelfirst.js", "panelarrange.js", "modelfind.js", "agentsmanager.js", "agentsuffix.js", "phonetabs.js", "pluginmd.js", "bark.js", "acctexport.js", "plugincounts.js", "navicons.js", "autoswitchtip.js", "codexprojects.js", "pipecheck.js", "relaycheck.js", "addfloat.js", "plugingrid.js", "plugininstalled.js", "rotfig.js", "ompadvisor.js", "kimisub.js", "agentspeed.js", "claudemagpie.js", "keyrates.js", "maximages.js", "qianwenplan.js", "qianfanplan.js", "agymove.js", "updatetrust.js", "currencyprefs.js", "appearance.js", "mirroredit.js", "navorder.js", "instancename.js", "tzshim.js", "passkeys.js"].includes(f)) assert(all.includes(f), f + " is not loaded by index.html or widget.html, and no script imports it");
 });
 
 test("the styles hold up in Safari 15.0", async () => {
@@ -291,20 +296,22 @@ async function serve(route) {
   try { await route.fulfill({ body: await fs.readFile(file), contentType }); } catch { await route.fulfill({ status: 404 }); }
 }
 
-test("with Safari 15.0's built-ins, the panel and the window draw every page", async () => {
+test("with Safari 15.0's built-ins, the panel, the window and the widget draw every page", async () => {
   const browser = await webkit.launch();
   try {
-    for (const mode of ["panel", "window"]) {
-      const page = await browser.newPage({ viewport: mode === "panel" ? { width: 380, height: 640 } : { width: 1100, height: 760 } });
+    for (const mode of ["panel", "window", "widget"]) {
+      const page = await browser.newPage({ viewport: mode === "panel" ? { width: 380, height: 640 } : mode === "widget" ? { width: 320, height: 240 } : { width: 1100, height: 760 } });
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
       await page.addInitScript(TAKEN);
       await page.route("**/*", serve);
-      await page.goto(`http://magpie.test/?mode=${mode}`);
-      await page.locator("#agents .row").first().waitFor();
-      assert.equal(await page.evaluate(() => [1, 2, 3].findLast((x) => x < 3)), 2, "compat.js fills findLast in");
-      assert.deepEqual(await page.evaluate(() => { const a = { b: [1] }, c = structuredClone(a); return [c.b[0], c !== a && c.b !== a.b]; }), [1, true]);
-      assert.equal(await page.evaluate(() => [1, 2, 3].at(-1)), 3);
+      await page.goto(mode === "widget" ? "http://magpie.test/widget.html?mode=widget" : `http://magpie.test/?mode=${mode}`);
+      if (mode !== "widget") {
+        await page.locator("#agents .row").first().waitFor();
+        assert.equal(await page.evaluate(() => [1, 2, 3].findLast((x) => x < 3)), 2, "compat.js fills findLast in");
+        assert.deepEqual(await page.evaluate(() => { const a = { b: [1] }, c = structuredClone(a); return [c.b[0], c !== a && c.b !== a.b]; }), [1, true]);
+        assert.equal(await page.evaluate(() => [1, 2, 3].at(-1)), 3);
+      }
       if (mode === "panel") {
         assert(await page.locator("#ptabs").isVisible(), "the panel's tabs are the page's own, drawn by app.js");
         for (const tab of ["usage", "routing", "agents"]) {
@@ -315,12 +322,18 @@ test("with Safari 15.0's built-ins, the panel and the window draw every page", a
         await page.locator("#profBtn").click();
         await page.locator("#save").click();
         assert(await page.locator(".profiles.naming > .chip-input").isVisible(), "Save current opens the name field");
-      } else {
+      } else if (mode === "window") {
         for (const v of ["providers", "gateway", "routing", "usage", "sessions", "library", "agents"]) {
           await page.locator(`#nav [data-view="${v}"]`).click();
           await page.locator(`#view-${v}`).waitFor();
           await page.waitForTimeout(200);
         }
+      } else {
+        // no accounts in this fixture: the widget says so, and its foot
+        // that there were no requests today
+        await page.locator("#wgCards .wg-note b").waitFor();
+        assert.equal(await page.locator("#wgCards .wg-note b").textContent(), "No accounts yet", "the widget draws its empty list");
+        assert.equal(await page.locator("#wgFoot .wg-none").textContent(), "No requests today", "the widget draws its foot");
       }
       assert.deepEqual(errors, [], mode + ": no error on the page");
       await page.close();

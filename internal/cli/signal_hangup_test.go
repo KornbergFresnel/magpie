@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"runtime"
 	"syscall"
 	"testing"
 	"time"
@@ -13,15 +14,17 @@ import (
 // serve, its idle Claude sessions saved, before magpie dies of it: they
 // died first, and the next magpie had no session to resume (#7017).
 func TestHangupDrainsTheGatewayFirst(t *testing.T) {
-	oldRun, oldTUI, oldGUI, oldApp, oldPanel := tuiRun, tuiStop, guiStop, openApp, openPanel
-	t.Cleanup(func() { tuiRun, tuiStop, guiStop, openApp, openPanel = oldRun, oldTUI, oldGUI, oldApp, oldPanel })
+	oldRun, oldTUI, oldGUI, oldApp, oldPanel, oldWidget := tuiRun, tuiStop, guiStop, openApp, openPanel, openWidget
+	t.Cleanup(func() {
+		tuiRun, tuiStop, guiStop, openApp, openPanel, openWidget = oldRun, oldTUI, oldGUI, oldApp, oldPanel, oldWidget
+	})
 	logs := startLog
 	startLog = func(string) {}
 	t.Cleanup(func() { startLog = logs })
 
 	// run is the command as it runs, once it has taken SIGINT and SIGTERM
 	// back
-	for name, open := range map[string]func(run func() error) error{
+	opens := map[string]func(run func() error) error{
 		"tui": func(run func() error) error {
 			tuiRun = func(ready func()) error { ready(); return run() }
 			return runTUI()
@@ -34,7 +37,15 @@ func TestHangupDrainsTheGatewayFirst(t *testing.T) {
 			openPanel = func() error { ownSignals(); return run() }
 			return runPanel()
 		},
-	} {
+	}
+	if runtime.GOOS == "linux" {
+		// the usage widget's command, on the one system that has it
+		opens["widget"] = func(run func() error) error {
+			openWidget = func() error { ownSignals(); return run() }
+			return runWidget()
+		}
+	}
+	for name, open := range opens {
 		t.Run(name, func(t *testing.T) {
 			died := deaths(t, syscall.SIGHUP)
 			stopped := make(chan struct{})

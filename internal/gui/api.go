@@ -4058,6 +4058,22 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 			if h, g, ok := parseFit(r.URL.Query()); ok {
 				w.FitPanel(h, g)
 			}
+		case "widget":
+			// the usage widget's own × (widget_app.go); a host with no
+			// widget (a browser's page) has nothing to show or hide
+			if wh, ok := w.(widged); ok {
+				if r.URL.Query().Get("on") == "0" {
+					wh.HideWidget()
+				} else {
+					wh.ShowWidget()
+				}
+			}
+		case "widget-fit":
+			if wh, ok := w.(widged); ok {
+				if h, ok := parseWidgetFit(r.URL.Query()); ok {
+					wh.FitWidget(h)
+				}
+			}
 		case "tint":
 			if c, ms, ok := parseTint(r.URL.Query()); ok && w.TintPanel(c, ms) {
 				writeJSON(rw, map[string]bool{"ok": true})

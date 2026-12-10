@@ -3,7 +3,9 @@
 package cli
 
 import (
+	"errors"
 	"log"
+	"runtime"
 
 	"github.com/yetone/magpie/internal/applog"
 	"github.com/yetone/magpie/internal/gui"
@@ -65,6 +67,35 @@ func runPanel() error {
 var openPanel = func() error {
 	proc.UserPath()
 	gui.OpenPanel = true
+	gui.Started = ownSignals // once Wails handles them: it quits through OnShutdown
+	return gui.Run(version, false, "")
+}
+
+// runWidget starts the app with its usage widget open, or toggles the
+// widget of the one already running.
+func runWidget() error {
+	if err := widgetOnly(runtime.GOOS); err != nil {
+		return err
+	}
+	startLog("widget")
+	defer stopGatewayOnSignal(guiStop)() // as runGUI's
+	return openWidget()
+}
+
+// widgetOnly refuses a system with no usage widget (anything but Linux)
+// rather than starting an app that would show none.
+func widgetOnly(goos string) error {
+	if goos == "linux" {
+		return nil
+	}
+	return errors.New("the usage widget is Linux only; `magpie panel` opens the quick panel")
+}
+
+// openWidget starts the app with its usage widget open; a var so a test
+// can stand in for it.
+var openWidget = func() error {
+	proc.UserPath()
+	gui.OpenWidget = true
 	gui.Started = ownSignals // once Wails handles them: it quits through OnShutdown
 	return gui.Run(version, false, "")
 }

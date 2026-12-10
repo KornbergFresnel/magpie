@@ -1416,9 +1416,10 @@ type Settings struct {
 	ProviderUngroupedFolded bool `json:"providerUngroupedFolded,omitempty"`
 	// PanelUsageHidden are the subscriptions, by provider id, that the tray
 	// panel's Allowances tab leaves out (H20 on Discord). It is what the
-	// panel shows, nothing more: routing, caps, the Usage page and the menu
-	// bar's cells still have them. The panel's order is UsageOrder, and it
-	// leaves out what UsageCardsHidden and UsageWindowsHidden do too.
+	// panel and the Linux usage widget show, nothing more: routing, caps,
+	// the Usage page and the menu bar's cells still have them. The panel's
+	// order is UsageOrder, and it leaves out what UsageCardsHidden and
+	// UsageWindowsHidden do too.
 	PanelUsageHidden []string `json:"panelUsageHidden,omitempty"`
 	// UsageAgentsHidden are the clients, by the id the ledger records them
 	// under ("curl", "Go-http-client", an agent's id), that the Usage page's

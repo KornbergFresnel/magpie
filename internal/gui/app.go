@@ -133,6 +133,17 @@ type host struct {
 	// the main window placed as it was last left (placeMain), and so shown
 	placed atomic.Pointer[application.WebviewWindow]
 
+	// the usage widget (widget_app.go): its window, what its page last
+	// asked for (CSS pixels), the height it is given (points), where it was
+	// left, whether it is up, and the tray menu's relabel; on the main
+	// thread
+	widget       *application.WebviewWindow
+	widgetPage   int
+	widgetHeight int
+	widgetAt     []int
+	widgetOpen   bool
+	relabelTray  func()
+
 	// the quick panel's shortcut bound now, "" for none (panelkey_app.go)
 	keyMu    sync.Mutex
 	panelKey string
@@ -325,6 +336,7 @@ func (h *host) zoomWindows() {
 		return
 	}
 	h.panel.SetSize(w, ht)
+	h.zoomWidget(z)
 }
 
 // windowsOptions are the app's Windows options. Portable, WebView2 keeps
@@ -433,6 +445,9 @@ func Run(version string, showMain bool, link string) error {
 		theme = "&theme=" + t
 	}
 	h := &host{query: theme, ready: make(chan struct{})}
+	// the usage widget comes back as it was left: open, where it was put
+	widgetLeft, _ := readWidgetState()
+	h.widgetAt = widgetLeft.At
 	// the pages open at the saved text size: Windows' and Linux's webviews
 	// take it as they are made (the Zoom options below), the Mac's once
 	// the app has started (applyZoom)
@@ -564,11 +579,17 @@ func Run(version string, showMain bool, link string) error {
 	onFonts = h.fontsChanged
 
 	// the menu in the page's language, relabelled when that changes (#301)
-	labels := trayMenuLabels(trayLang(settings.Shared().Lang, systemLang), version, "", pausedNow())
+	lang := trayLang(settings.Shared().Lang, systemLang)
+	labels := trayMenuLabels(lang, version, "", pausedNow())
 	menu := h.app.NewMenu()
-	items := layTrayMenu(menu, labels)
+	// the usage widget's line is Linux's alone, and says what a click does
+	// now: it opens the widget, or closes it
+	items := layTrayMenu(menu, labels, trayWidgetLine(lang, false))
 	open, pause, ver, restart, quit := items.open, items.pause, items.version, items.restart, items.quit
 	open.OnClick(func(*application.Context) { h.ShowMain("") })
+	if items.widget != nil {
+		items.widget.OnClick(func(*application.Context) { h.ToggleWidget() })
+	}
 	// the gateway paused, or resumed, without quitting (gatewaypause.go);
 	// what couldn't be done opens the window on Settings, which says it
 	pause.OnClick(func(*application.Context) {
@@ -618,6 +639,9 @@ func Run(version string, showMain bool, link string) error {
 		ver.SetLabel(l.version)
 		restart.SetLabel(l.restart)
 		quit.SetLabel(l.quit)
+		if items.widget != nil {
+			items.widget.SetLabel(trayWidgetLine(trayLang(settings.Shared().Lang, systemLang), h.widgetShown()))
+		}
 		menu.Update()
 		if appQuit != nil {
 			appQuit.SetLabel(l.quit)
@@ -625,6 +649,9 @@ func Run(version string, showMain bool, link string) error {
 	}
 	onLang = func() { application.InvokeSync(relabel) }
 	onPaused = onLang
+	// shown or hidden from its own ×, or from `magpie widget`, the menu's
+	// line says so at once
+	h.relabelTray = relabel
 	updates.onReady = func(v string) {
 		application.InvokeSync(func() {
 			ready = v
@@ -826,6 +853,10 @@ func Run(version string, showMain bool, link string) error {
 	if OpenPanel {
 		h.whenReady(func() { application.InvokeAsync(h.togglePanel) })
 	}
+	// the usage widget: asked for from the command line, or left open
+	if OpenWidget || widgetOn(runtime.GOOS) && widgetLeft.Open {
+		h.whenReady(func() { application.InvokeAsync(h.showWidgetNow) })
+	}
 	if link != "" {
 		h.Import(link)
 	}
@@ -892,6 +923,8 @@ func singleInstance(h *host) *application.SingleInstanceOptions {
 			case len(args) == 1 && args[0] == "tray":
 			case len(args) == 1 && args[0] == "panel":
 				h.whenReady(func() { application.InvokeAsync(h.togglePanel) })
+			case len(args) == 1 && args[0] == "widget":
+				h.whenReady(func() { application.InvokeAsync(h.toggleWidgetNow) })
 			case slices.Equal(args, shortcut.UninstallArgs):
 				h.whenReady(func() { h.ShowMain(uninstallView) })
 			case len(args) == 2 && (args[0] == "gui" || args[0] == "app"):
@@ -1199,15 +1232,22 @@ func (h *host) hidePanel() {
 }
 
 // trayMenuItems are the tray menu's lines, as layTrayMenu lays them out.
-type trayMenuItems struct{ open, pause, version, restart, quit *application.MenuItem }
+// widget is the usage widget's line, where there is one (Linux).
+type trayMenuItems struct {
+	open, widget, pause, version, restart, quit *application.MenuItem
+}
 
-// layTrayMenu lays out the tray menu in l's words: open, pause, then the
-// version with its restart, then quit. Quit is a group of its own: right
-// under "Restart to Update" with no line between, a click meant for the
-// update quit magpie instead (258a14 on X).
-func layTrayMenu(menu *application.Menu, l trayLabels) trayMenuItems {
+// layTrayMenu lays out the tray menu in l's words: open, then the usage
+// widget where widget names it, pause, then the version with its restart,
+// then quit. Quit is a group of its own: right under "Restart to Update"
+// with no line between, a click meant for the update quit magpie instead
+// (258a14 on X).
+func layTrayMenu(menu *application.Menu, l trayLabels, widget string) trayMenuItems {
 	var it trayMenuItems
 	it.open = menu.Add(l.open)
+	if widget != "" {
+		it.widget = menu.Add(widget)
+	}
 	menu.AddSeparator()
 	it.pause = menu.Add(l.pause)
 	menu.AddSeparator()

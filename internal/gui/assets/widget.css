@@ -1,0 +1,34 @@
+/* The usage widget's page (widget.html): a header that drags the window, the
+   accounts' cards (app.css's compact panel cards, laid out for this width)
+   and today's totals under them. The page's ground is app.css's own. */
+
+/* the header: the title, when the cards were read, and the two buttons */
+.wg-head { flex: none; display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 6px 0 12px; }
+.wg-title { flex: none; font-weight: calc(600 + var(--ui-shift, 0)); color: var(--fg); }
+.wg-when { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wg-when.bad { color: var(--amber); }
+.wg-btn { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--faint); cursor: pointer; }
+.wg-btn:hover { color: var(--fg); background: var(--pill-hover); }
+.wg-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wg-btn svg { display: block; }
+.wg-btn.busy { cursor: default; }
+.wg-btn.busy svg > * { transform-box: view-box; transform-origin: 50% 50%; animation: spin .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .wg-btn.busy svg > * { animation: none; } }
+
+/* the cards: a longer list than the window is tall scrolls here, and the
+   window is as tall as the list up to its most (widget.go) */
+.wg-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 8px 8px; }
+.wg-cards { display: grid; gap: 6px; }
+/* the panel's compact card at the widget's width: the same grid as the
+   panel's (app.css), its padding and gaps a little tighter */
+body.widget .pq-compact-card { gap: 5px 7px; padding: 8px 10px; }
+.wg-prov { flex: none; margin-right: 4px; font-size: 11px; color: var(--muted); }
+.wg-note { padding: 12px 10px 14px; text-align: center; font-size: 12px; color: var(--muted); }
+.wg-note b { display: block; margin-bottom: 3px; font-weight: calc(600 + var(--ui-shift, 0)); color: var(--fg-2); }
+
+/* today's totals */
+.wg-foot { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 7px 12px 9px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+.wg-today { flex: none; margin-right: auto; font-weight: calc(600 + var(--ui-shift, 0)); color: var(--fg-2); }
+.wg-stat { flex: none; display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.wg-stat b { font-weight: calc(600 + var(--ui-shift, 0)); color: var(--fg); font-variant-numeric: tabular-nums; }
+.wg-none { flex: none; }

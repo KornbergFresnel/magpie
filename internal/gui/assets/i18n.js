@@ -6311,6 +6311,10 @@ const I18N = {
     "Weights": "权重",
     "Family": "系列",
     "Template": "模板",
+    // the usage widget (widget.js)
+    "Couldn't read usage": "无法读取用量",
+    "No accounts yet": "还没有账号",
+    "Add an account in magpie to see its usage here": "在 magpie 里添加账号后，这里会显示它的用量",
   },
   "zh-TW": {
     "images": "圖片",
@@ -12604,6 +12608,10 @@ const I18N = {
     "Weights": "權重",
     "Family": "系列",
     "Template": "範本",
+    // the usage widget (widget.js)
+    "Couldn't read usage": "無法讀取用量",
+    "No accounts yet": "還沒有帳號",
+    "Add an account in magpie to see its usage here": "在 magpie 裡新增帳號後，這裡會顯示它的用量",
   },
   ja: {
     "images": "画像",
@@ -18899,6 +18907,10 @@ const I18N = {
     "Weights": "重み",
     "Family": "ファミリー",
     "Template": "テンプレート",
+    // the usage widget (widget.js)
+    "Couldn't read usage": "使用量を読み取れません",
+    "No accounts yet": "アカウントがまだありません",
+    "Add an account in magpie to see its usage here": "magpie でアカウントを追加すると、ここに使用量が表示されます",
   },
   de: {
     "images": "Bilder",
@@ -25194,6 +25206,10 @@ const I18N = {
     "Weights": "Gewichte",
     "Family": "Familie",
     "Template": "Vorlage",
+    // the usage widget (widget.js)
+    "Couldn't read usage": "Nutzung konnte nicht gelesen werden",
+    "No accounts yet": "Noch keine Konten",
+    "Add an account in magpie to see its usage here": "Füge in magpie ein Konto hinzu, um dessen Nutzung hier zu sehen",
   },
 };
 

@@ -58,6 +58,7 @@ const usage = `magpie — one place to pick every agent's model
   magpie                          open the app: a window plus a menu bar icon
   magpie tray                     start in the menu bar only
   magpie panel                    open the menu bar icon's quick panel, or close it
+  magpie widget                   open the usage widget that stays on the desktop, or close it (Linux)
   magpie autostart [on|off]       open magpie (in the menu bar) when you log in, or say whether it does
   magpie tui [--gateway]          the same thing, in the terminal (serves the gateway while open when no magpie does)
                                   --gateway: gateway mode, no Agents page (on by itself in a container or with no agents here)
@@ -423,7 +424,7 @@ func servesPages(args []string) bool {
 		return hasGUI
 	}
 	switch args[0] {
-	case "tui", "web", "serve", "tray", "app", "gui", "panel", "-Embedding":
+	case "tui", "web", "serve", "tray", "app", "gui", "panel", "widget", "-Embedding":
 		return true
 	}
 	return false
@@ -715,7 +716,7 @@ func run(args []string) error {
 	switch args[0] {
 	case "tui", "web", "serve", "tray":
 		gateway.Serves = args[0]
-	case "app", "gui", "panel", "-Embedding":
+	case "app", "gui", "panel", "widget", "-Embedding":
 		gateway.Serves = "app"
 	}
 	switch args[0] {
@@ -739,6 +740,8 @@ func run(args []string) error {
 		return runWindow("usage")
 	case "panel":
 		return runPanel()
+	case "widget":
+		return runWidget()
 	case "autostart":
 		return autostartCmd(args[1:])
 	case "daemon":
